@@ -15,19 +15,31 @@ const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) 
 export const schools = readJson<School[]>("data/schools.json");
 export const councilList = readJson<Council[]>("data/councils.json");
 
-export interface CalendarItem {
-  kind: "holiday" | "inset";
-  name: string;
-  start: string;
-  end: string; // inclusive
-}
+/**
+ * A row of the term dates card: a term, with the days it's closed to pupils,
+ * or a holiday. `start`/`end` are what parents see (a term's first and last
+ * day for pupils); `from`/`to` are the whole span, which the browser uses to
+ * dim past rows and highlight the current one.
+ */
+export type YearRow =
+  | {
+      kind: "term";
+      term: number;
+      start: string;
+      end: string;
+      from: string;
+      to: string;
+      insetDays: string[];
+      bankHolidays: string[];
+    }
+  | { kind: "holiday"; name: string; start: string; end: string; from: string; to: string };
 
 export interface SchoolView {
   school: School;
   council?: Council;
   resolved?: Resolved;
-  terms: PupilTerm[];
-  items: CalendarItem[];
+  /** The school year, in order: terms and the holidays between them. */
+  year: YearRow[];
   /** Present when the school has dates: what the week-ahead table needs. */
   week?: WeekData;
   /** Present only when the school has verified class details and their feeds are built. */
@@ -75,18 +87,35 @@ export function weekData(dates: DatesFile, terms: PupilTerm[], bankHolidays: str
   return { from, to: holidays.at(-1)!.end, days };
 }
 
+/** See YearRow. Bank holidays are listed only when they fall in a term and aren't inset days. */
+export function yearRows(dates: DatesFile, pupil: PupilTerm[], bankHolidays: string[]): YearRow[] {
+  const terms: YearRow[] = dates.terms.map((term) => {
+    const forPupils = pupil.find((t) => t.term === term.term)!;
+    const inTerm = (day: string) => day >= term.start && day <= term.end && !isWeekend(day);
+    const insetDays = dates.insetDays.filter(inTerm).sort();
+    return {
+      kind: "term",
+      term: term.term,
+      start: forPupils.firstDay,
+      end: forPupils.lastDay,
+      from: term.start,
+      to: term.end,
+      insetDays,
+      bankHolidays: bankHolidays.filter((day) => inTerm(day) && !insetDays.includes(day)).sort(),
+    };
+  });
+  const holidays: YearRow[] = deriveHolidays(dates.terms).map((h) => ({ kind: "holiday", ...h, from: h.start, to: h.end }));
+  return [...terms, ...holidays].sort((a, b) => a.from.localeCompare(b.from));
+}
+
 const yearGroupName = (g: string): string => (g === "N" ? "Nursery" : g === "R" ? "Reception" : `Year ${g.slice(1)}`);
 
 export function schoolView(school: School): SchoolView {
   const council = councilList.find((c) => c.id === school.council);
   const resolved = resolveDates(school);
-  if (!resolved) return { school, council, terms: [], items: [] };
+  if (!resolved) return { school, council, year: [] };
 
   const { terms, insetDays } = resolved.dates;
-  const items: CalendarItem[] = [
-    ...deriveHolidays(terms).map((h) => ({ kind: "holiday" as const, ...h })),
-    ...insetDays.map((day) => ({ kind: "inset" as const, name: "Inset day", start: day, end: day })),
-  ].sort((a, b) => a.start.localeCompare(b.start));
 
   const feeds = classFeeds(school.urn, resolved);
   const classes = feeds?.ok
@@ -107,8 +136,9 @@ export function schoolView(school: School): SchoolView {
   const pupil = pupilTerms(terms, insetDays);
   const bankHolidays = loadBankHolidays(resolved.dates.academicYear)?.dates ?? [];
   const week = weekData(resolved.dates, pupil, bankHolidays);
+  const year = yearRows(resolved.dates, pupil, bankHolidays);
 
-  return { school, council, resolved, terms: pupil, items, week, classes };
+  return { school, council, resolved, year, week, classes };
 }
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -121,6 +151,11 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 /** "Mon 7 Sep 2026" */
 export const formatDate = (date: string): string => dateFormat.format(new Date(`${date}T00:00:00Z`));
+
+const dayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** "Mon 7 Sep", for the term dates card (its heading gives the year). */
+export const formatDay = (date: string): string => dayFormat.format(new Date(`${date}T00:00:00Z`));
 
 /** "Mon 26 Oct 2026 – Fri 30 Oct 2026", or one date when start and end match. */
 export const formatRange = (start: string, end: string): string =>

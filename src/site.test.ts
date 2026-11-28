@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import mnsp from "../data/trusts/mnsp/2026-27.json" with { type: "json" };
 import { pupilTerms } from "../scripts/terms.ts";
 import type { DatesFile } from "../scripts/types.ts";
-import { weekData } from "./site.ts";
+import { weekData, yearRows } from "./site.ts";
 
 const dates = mnsp as DatesFile;
-const week = weekData(dates, pupilTerms(dates.terms, dates.insetDays), ["2026-12-25", "2026-12-28", "2027-05-03"]);
+const BANK = ["2026-12-25", "2026-12-28", "2027-05-03"];
+const week = weekData(dates, pupilTerms(dates.terms, dates.insetDays), BANK);
+const year = yearRows(dates, pupilTerms(dates.terms, dates.insetDays), BANK);
 
 describe("weekData", () => {
   it("marks days with no school", () => {
@@ -32,5 +34,33 @@ describe("weekData", () => {
   it("covers from the first term to the end of the summer holiday", () => {
     expect(week.from).toBe("2026-09-03");
     expect(week.to).toBe("2027-08-31");
+  });
+});
+
+describe("yearRows", () => {
+  it("alternates terms and the holidays after them, in order", () => {
+    expect(year.map((r) => (r.kind === "term" ? `T${r.term}` : r.name))).toEqual([
+      "T1", "October half term", "T2", "Christmas holiday", "T3", "February half term",
+      "T4", "Easter holiday", "T5", "May half term", "T6", "Summer holiday",
+    ]);
+  });
+
+  it("shows terms by their days for pupils, with the inset days inside them", () => {
+    expect(year[0]).toMatchObject({
+      kind: "term",
+      start: "2026-09-07",
+      end: "2026-10-21",
+      from: "2026-09-03",
+      to: "2026-10-23",
+      insetDays: ["2026-09-03", "2026-09-04", "2026-10-22", "2026-10-23"],
+      bankHolidays: [],
+    });
+  });
+
+  it("lists a bank holiday only when it falls in a term", () => {
+    expect(year.find((r) => r.kind === "term" && r.term === 5)).toMatchObject({ bankHolidays: ["2027-05-03"] });
+    expect(year.filter((r) => r.kind === "term").flatMap((r) => (r.kind === "term" ? r.bankHolidays : []))).toEqual([
+      "2027-05-03",
+    ]);
   });
 });
