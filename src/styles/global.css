@@ -250,11 +250,13 @@ th {
   font-weight: 600;
 }
 
-tr.past {
-  color: var(--muted);
+#week th {
+  width: 9rem;
+  white-space: nowrap;
 }
 
-tr.inset td:first-child {
+/* A day with no school: holiday, inset day or bank holiday. */
+tr.off td {
   font-weight: 600;
 }
 
