@@ -1,5 +1,6 @@
 ---
 import type { ClassView } from "../site.ts";
+import Subscribe from "./Subscribe.astro";
 
 interface Props {
   classes: ClassView[];
@@ -29,9 +30,9 @@ const { classes, year } = Astro.props;
             </li>
           ))}
         </ul>
-        <a class="button secondary" href={cls.calPath} data-cal={cls.calPath}>
-          Add {cls.name} to your calendar
-        </a>
+        <div class="buttons" data-subscribe={cls.calPath}>
+          <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`} quiet />
+        </div>
       </li>
     ))
   }
