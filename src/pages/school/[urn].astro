@@ -125,7 +125,7 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
         )}
 
-        {classes && <Classes classes={classes} year={resolved.dates.academicYear} />}
+        {classes && <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />}
 
         <p class="hint">
           Source: <a href={resolved.dates.source.url} rel="noopener nofollow">{resolved.dates.name} term dates</a>
@@ -157,6 +157,38 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
       } catch {
         field.select();
       }
+    });
+  }
+
+  // Class picker: show only the chosen class. The choice is remembered on this
+  // device for this school and year (the key includes the year), so a parent
+  // coming back sees their child's class, and it resets when classes change in
+  // September. Storage can be unavailable, so every use is wrapped.
+  const classesBox = document.querySelector<HTMLElement>("[data-classes]");
+  const classPicker = classesBox?.querySelector<HTMLElement>("[data-class-picker]");
+  if (classesBox && classPicker) {
+    const select = classPicker.querySelector("select")!;
+    const panels = [...classesBox.querySelectorAll<HTMLElement>("[data-class]")];
+    const key = `class:${classesBox.dataset.classes}`;
+    const show = (id: string) => {
+      for (const panel of panels) panel.hidden = panel.dataset.class !== id;
+    };
+
+    let saved = "";
+    try {
+      saved = localStorage.getItem(key) ?? "";
+    } catch {}
+    if (!panels.some((p) => p.dataset.class === saved)) saved = "";
+    select.value = saved;
+    show(saved);
+    classPicker.hidden = false;
+
+    select.addEventListener("change", () => {
+      show(select.value);
+      try {
+        if (select.value) localStorage.setItem(key, select.value);
+        else localStorage.removeItem(key);
+      } catch {}
     });
   }
 

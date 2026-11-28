@@ -49,6 +49,14 @@ const DAY_NAMES: Record<Weekday, string> = {
 
 const yearGroupName = (g: string): string => (g === "N" ? "Nursery" : g === "R" ? "Reception" : `Year ${g.slice(1)}`);
 
+/** "1", "1 and 2", "1, 2 and 5". */
+const andList = (items: (string | number)[]): string =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+/** When a weekly activity happens, in words: "Tuesdays" or "Fridays in terms 3 and 4". */
+export const activityWhen = (day: Weekday, terms?: number[]): string =>
+  `${DAY_NAMES[day]}s${terms ? ` in term${terms.length > 1 ? "s" : ""} ${andList(terms)}` : ""}`;
+
 export function schoolView(school: School): SchoolView {
   const council = councilList.find((c) => c.id === school.council);
   const resolved = resolveDates(school);
@@ -69,7 +77,7 @@ export function schoolView(school: School): SchoolView {
         calPath: classCalPath(school.urn, resolved.dates.academicYear, cls.id),
         weekly: cls.weekly.map((a) => ({
           label: a.label,
-          when: `${DAY_NAMES[a.day]}s${a.terms ? `, term${a.terms.length > 1 ? "s" : ""} ${a.terms.join(", ")}` : ""}`,
+          when: activityWhen(a.day, a.terms),
         })),
       }))
     : undefined;
