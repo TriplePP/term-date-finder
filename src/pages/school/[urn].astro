@@ -1,5 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Classes from "../../components/Classes.astro";
 import { formatDate, formatRange, schools, schoolView, type SchoolView } from "../../site.ts";
 
 export function getStaticPaths() {
@@ -7,7 +8,7 @@ export function getStaticPaths() {
 }
 
 const { view } = Astro.props as { view: SchoolView };
-const { school, council, resolved, terms, items } = view;
+const { school, council, resolved, terms, items, classes } = view;
 const calPath = `/cal/${school.urn}.ics`;
 const schoolConfirmed = resolved && resolved.layer !== "council";
 ---
@@ -135,6 +136,8 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
         )}
 
+        {classes && <Classes classes={classes} year={resolved.dates.academicYear} />}
+
         <p class="hint">
           Source: <a href={resolved.dates.source.url} rel="noopener nofollow">{resolved.dates.name} term dates</a>
           <br />
@@ -166,6 +169,11 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
         field.select();
       }
     });
+  }
+
+  // Class calendars open in the calendar app, like the Apple link above.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-cal]")) {
+    link.href = new URL(link.dataset.cal!, location.origin).href.replace(/^https?:/, "webcal:");
   }
 
   const helpModal = document.querySelector<HTMLDialogElement>("#help-modal");

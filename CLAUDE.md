@@ -17,7 +17,7 @@ Phase 1 (one school's calendar) is done. Phase 2 (the page) is in progress: the 
 - Scripts run with `tsx` and import each other with `.ts` extensions.
 - Astro is pinned to 7.4.1: 7.4.2 needs Node ≥ 22.23.4. `.node-version` pins Node 22 for Cloudflare.
 
-Code in `scripts/`: `dates.ts` (UTC date helpers on `YYYY-MM-DD` strings), `holidays.ts` (holidays = gaps between terms), `terms.ts` (first/last day for pupils), `resolve.ts` (override → trust → council, verified only; holds the hard-coded `ACADEMIC_YEAR`), `ics.ts` (hand-rolled iCalendar writer), `build-ics.ts`, `csv.ts` and `import-gias.ts`.
+Code in `scripts/`: `dates.ts` (UTC date helpers on `YYYY-MM-DD` strings), `holidays.ts` (holidays = gaps between terms), `terms.ts` (first/last day for pupils), `resolve.ts` (override → trust → council, verified only; holds the hard-coded `ACADEMIC_YEAR`), `ics.ts` (hand-rolled iCalendar writer), `build-ics.ts`, `csv.ts`, `import-gias.ts` and `classes.ts` (class details: validator, loader, weekly activity days, and `classFeeds`, which decides whether a school gets class feeds).
 
 Site in `src/`: `site.ts` (build-time data), `layouts/Base.astro`, `pages/index.astro` (council + school search) and `pages/school/[urn].astro` (preview and subscribe). Calendar links are made absolute in the browser from `location.origin`, so no domain is configured anywhere. Astro is set to emit no inline scripts or styles, so the CSP in `public/_headers` can stay strict; check `dist/*.html` for inline `<script>`/`<style>` after changing config.
 
@@ -37,6 +37,16 @@ No server, database or user accounts. Budget is about 30 minutes a day, so prefe
 - **Scripts:** `resolve.ts` (school to dates), `build-ics.ts` (one `.ics` per school into `dist/cal/`), `validate.ts` (rule checks in CI), `extract/` (AI pipeline).
 - **Pages:** `src/pages/` has the index and `/school/[urn]` share pages.
 - **AI pipeline:** a GitHub Action fetches each source in `data/sources.json`, skips it if its hash is unchanged, asks the Claude API for dates in a strict JSON schema (with the source line for each date), and opens a pull request. AI output is untrusted data; the extraction step gets no tools and no secrets. Nothing reaches subscribers without a human-merged PR.
+
+## Class details
+
+- Optional, per school and year: `data/classes/<urn>/<year>.json`. Not part of the override → trust → council chain, and not stored in `schools.json` (which `import:gias` regenerates). A school "has classes" only when a verified, valid file exists; there is no separate flag.
+- Each class has a slug `id`, a `name`, optional `yearGroups`, and `weekly` activities `{ id, label, day, terms? }`. `label` is the school's own wording ("PE", "Games", "Forest School").
+- Hard rules live in `validateClasses`, not in any prompt: unknown fields rejected, slug ids unique within their list, mon–fri only, terms must exist in the school's dates, free text at most 40 plain characters and no titles (Mr/Mrs/Ms/Miss/Mx/Dr/Sir). An invalid file fails the build. No personal data: no teacher or pupil names.
+- Class feeds are built only when the school's dates come from an override or trust (so inset days are known) and `data/bank-holidays.json` is verified for that year. Activities skip inset days and bank holidays.
+- Feed address `/cal/<urn>/<year>/<classId>.ics`. The year is in the path on purpose: children move up each September, so a feed never rolls over to next year's class. Parents resubscribe each year.
+- Class event UIDs: `<urn>-<year>-class-<classId>-<activityId>-<date>@termdates`. Never rename or reuse a class or activity id.
+- If class details are ever extracted from emails: run it locally, not in GitHub Actions (public logs), and never commit raw email text.
 
 ## Calendar file rules (easy to get wrong)
 

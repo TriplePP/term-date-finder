@@ -1,0 +1,38 @@
+---
+import type { ClassView } from "../site.ts";
+
+interface Props {
+  classes: ClassView[];
+  year: string;
+}
+
+const { classes, year } = Astro.props;
+---
+
+<h2>Classes {year}</h2>
+<p class="hint">
+  Each class has its own calendar of weekly activities. It ends in July, so add your child's new class each
+  September.
+</p>
+<ul class="classes">
+  {
+    classes.map((cls) => (
+      <li class="panel">
+        <h3>
+          {cls.name}
+          {cls.yearGroups && <span class="hint"> · {cls.yearGroups}</span>}
+        </h3>
+        <ul>
+          {cls.weekly.map((a) => (
+            <li>
+              <strong>{a.label}:</strong> {a.when}
+            </li>
+          ))}
+        </ul>
+        <a class="button secondary" href={cls.calPath} data-cal={cls.calPath}>
+          Add {cls.name} to your calendar
+        </a>
+      </li>
+    ))
+  }
+</ul>
