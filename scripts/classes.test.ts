@@ -62,6 +62,8 @@ describe("validateClasses", () => {
     expect(errorsFor((f) => (f.classes[0].id = "Oak Class")).join()).toMatch(/lowercase slug/);
     expect(errorsFor((f) => f.classes.push({ ...f.classes[0] })).join()).toMatch(/"oak" is used twice/);
     expect(errorsFor((f) => (f.classes[0].weekly[1].id = "pe")).join()).toMatch(/"pe" is used twice/);
+    expect(errorsFor((f) => (f.classes[0].weekly[1].id = "holiday")).join()).toMatch(/kept for the school's own events/);
+    expect(errorsFor((f) => (f.classes[0].weekly[1].id = "inset")).join()).toMatch(/kept for the school's own events/);
   });
 
   it("checks weekdays, terms, year groups, urn and year", () => {
@@ -180,8 +182,11 @@ describe("buildClassIcs", () => {
     expect(events.every((e) => e.includes("TRANSP:TRANSPARENT"))).toBe(true);
   });
 
-  it("holds only class events, never the school's holidays", () => {
-    expect(ics).not.toMatch(/-holiday-|-inset-/);
+  it("holds the school's holidays and inset days too, with the class's own UIDs", () => {
+    expect(ics).toContain("UID:144830-2026-27-class-oak-holiday-20261026@termdates");
+    expect(ics).toContain("UID:144830-2026-27-class-oak-inset-20261125@termdates");
+    expect(ics).not.toMatch(/UID:144830-2026-27-(holiday|inset)-/); // the school feed's UIDs
+    expect(events.filter((e) => e.includes("-class-oak-inset-"))).toHaveLength(dates.insetDays.length);
     expect(events.filter((e) => e.includes("-swim-"))).toHaveLength(
       activityDays(file.classes[0].weekly[1], dates.terms, dates.insetDays, BANK).length,
     );

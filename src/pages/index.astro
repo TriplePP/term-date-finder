@@ -6,6 +6,10 @@ const views = schools.map(schoolView);
 // Only councils where at least one school has published dates.
 const councils = councilList.filter((c) => views.some((v) => v.school.council === c.id && v.resolved));
 const listed = views.filter((v) => councils.some((c) => c.id === v.school.council));
+// Schools with more than one class ask for the child's class before opening
+// the school page. (With one class, the school page simply shows it.)
+const classList = (v: (typeof views)[number]) =>
+  v.classes && v.classes.length > 1 ? JSON.stringify(v.classes.map((c) => ({ id: c.id, name: c.name }))) : undefined;
 ---
 
 <Base
@@ -31,7 +35,12 @@ const listed = views.filter((v) => councils.some((c) => c.id === v.school.counci
   <ul class="school-list" id="schools" hidden>
     {
       listed.map((v) => (
-        <li data-council={v.school.council} data-name={v.school.name.toLowerCase()}>
+        <li
+          data-council={v.school.council}
+          data-name={v.school.name.toLowerCase()}
+          data-classes={classList(v)}
+          data-class-key={classList(v) && `class:${v.school.urn}-${v.resolved!.dates.academicYear}`}
+        >
           <a href={`/school/${v.school.urn}`}>
             <span>{v.school.name}</span>
             {!v.resolved && <span class="note">Dates coming soon</span>}
@@ -42,6 +51,16 @@ const listed = views.filter((v) => councils.some((c) => c.id === v.school.counci
   </ul>
   <p id="no-match" class="hint" hidden>No schools match. Try part of the name, such as "Midsomer".</p>
   <p id="more-hint" class="hint" hidden></p>
+
+  <form id="class-step" class="panel" hidden>
+    <p><strong id="class-school"></strong></p>
+    <label for="class">Your child's class</label>
+    <select id="class"></select>
+    <p class="hint">Not sure, or not listed? Leave it, and you'll see the school's dates.</p>
+    <div class="buttons spaced">
+      <button class="button" type="submit">Show dates</button>
+    </div>
+  </form>
 </Base>
 
 <script>
@@ -54,7 +73,13 @@ const listed = views.filter((v) => councils.some((c) => c.id === v.school.counci
   const noMatch = document.querySelector<HTMLElement>("#no-match")!;
   const moreHint = document.querySelector<HTMLElement>("#more-hint")!;
 
+  const classStep = document.querySelector<HTMLFormElement>("#class-step")!;
+  const classSelect = document.querySelector<HTMLSelectElement>("#class")!;
+  const classSchool = document.querySelector<HTMLElement>("#class-school")!;
+  let classTarget = "";
+
   function filter() {
+    classStep.hidden = true;
     const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
 
     if (words.length === 0) {
@@ -78,6 +103,38 @@ const listed = views.filter((v) => councils.some((c) => c.id === v.school.counci
     moreHint.hidden = remaining <= 0;
     if (remaining > 0) moreHint.textContent = `+${remaining} more — keep typing to narrow it down`;
   }
+
+  // Picking a school with class details asks for the child's class, then opens
+  // the school page with ?class=, which shows that class's days and calendar
+  // alongside the school's dates. Other schools open straight away.
+  list.addEventListener("click", (e) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a");
+    const item = link?.closest<HTMLLIElement>("li[data-classes]");
+    if (!link || !item) return;
+    e.preventDefault();
+
+    const classes = JSON.parse(item.dataset.classes!) as { id: string; name: string }[];
+    classSelect.replaceChildren(new Option("Choose a class", ""), ...classes.map((c) => new Option(c.name, c.id)));
+    let saved = "";
+    try {
+      saved = localStorage.getItem(item.dataset.classKey!) ?? "";
+    } catch {}
+    classSelect.value = classes.some((c) => c.id === saved) ? saved : "";
+
+    classSchool.textContent = link.querySelector("span")!.textContent;
+    classTarget = link.href;
+    list.hidden = true;
+    moreHint.hidden = true;
+    classStep.hidden = false;
+    classSelect.focus();
+  });
+
+  classStep.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const url = new URL(classTarget);
+    if (classSelect.value) url.searchParams.set("class", classSelect.value);
+    location.href = url.href;
+  });
 
   document.querySelector("#finder")!.addEventListener("submit", (e) => e.preventDefault());
   council.addEventListener("change", filter);

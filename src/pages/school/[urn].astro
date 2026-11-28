@@ -9,9 +9,14 @@ export function getStaticPaths() {
 }
 
 const { view } = Astro.props as { view: SchoolView };
-const { school, council, resolved, terms, items, classes } = view;
+const { school, council, resolved, items, week, classes } = view;
 const calPath = `/cal/${school.urn}.ics`;
 const schoolConfirmed = resolved && resolved.layer !== "council";
+// Data for the page script: the week-ahead table and the "Next holiday" panel.
+const classDays = classes && JSON.stringify(Object.fromEntries(classes.map((c) => [c.id, c.days])));
+const nextItems = JSON.stringify(
+  items.map((i) => ({ kind: i.kind, end: i.end, label: `${i.name}: ${formatRange(i.start, i.end)}` })),
+);
 ---
 
 <Base
@@ -40,7 +45,21 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           )}
         </p>
 
-        <div class="panel" id="next" hidden>
+        {classes && <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />}
+
+        <h2>The week ahead</h2>
+        <table id="week" class="week" data-week={JSON.stringify(week)} data-class-days={classDays} hidden>
+          <tbody />
+        </table>
+        <noscript>
+          <p class="hint">Turn on JavaScript to see the week ahead.</p>
+        </noscript>
+        {!schoolConfirmed && (
+          <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
+        )}
+        <p class="hint">The calendar below has every date for the year.</p>
+
+        <div class="panel" id="next" data-items={nextItems} hidden>
           <p>
             <strong>Next holiday:</strong> <span id="next-holiday" />
           </p>
@@ -50,10 +69,31 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
         </div>
 
         <h2>Add to your calendar</h2>
-        <div class="buttons" data-subscribe={calPath}>
-          <Subscribe path={calPath} label="Calendar address">
-            <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
-          </Subscribe>
+        {/* One calendar to add: the chosen class's (school dates plus its days),
+            or the school's when no class is chosen. The page script shows one. */}
+        <div data-no-class={classes ? "" : undefined}>
+          {classes && (
+            <p class="hint calendar-note">Holidays and inset days. Choose your child's class above to add its days too.</p>
+          )}
+          <div class="buttons" data-subscribe={calPath}>
+            <Subscribe path={calPath} label="Calendar address">
+              <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
+            </Subscribe>
+          </div>
+        </div>
+        {
+          classes?.map((cls) => (
+            <div data-class={cls.id}>
+              <p class="hint calendar-note">Holidays, inset days and {cls.name}'s days, such as PE, in one calendar.</p>
+              <div class="buttons" data-subscribe={cls.calPath}>
+                <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`}>
+                  <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
+                </Subscribe>
+              </div>
+            </div>
+          ))
+        }
+        <div class="buttons spaced">
           <p class="hint">
             On Android, add the calendar in Google Calendar first. It then appears in your phone's calendar app.
           </p>
@@ -83,49 +123,6 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           </p>
           <button type="button" class="button secondary" id="help-close">Close</button>
         </dialog>
-
-        <h2>Terms {resolved.dates.academicYear}</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Term</th>
-              <th>First day for pupils</th>
-              <th>Last day</th>
-            </tr>
-          </thead>
-          <tbody>
-            {terms.map((t) => (
-              <tr data-end={t.lastDay}>
-                <td>{t.term}</td>
-                <td>{formatDate(t.firstDay)}</td>
-                <td>{formatDate(t.lastDay)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <h2>Holidays and inset days</h2>
-        <table>
-          <tbody>
-            {items.map((item) => (
-              <tr
-                class={item.kind}
-                data-kind={item.kind}
-                data-start={item.start}
-                data-end={item.end}
-                data-label={`${item.name}: ${formatRange(item.start, item.end)}`}
-              >
-                <td>{item.name}</td>
-                <td>{formatRange(item.start, item.end)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!schoolConfirmed && (
-          <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
-        )}
-
-        {classes && <Classes classes={classes} year={resolved.dates.academicYear} />}
 
         <p class="hint">
           Source: <a href={resolved.dates.source.url} rel="noopener nofollow">{resolved.dates.name} term dates</a>
@@ -160,6 +157,131 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
     });
   }
 
+  // The week ahead: five weekdays from today (from Monday at a weekend), with the
+  // school's days and the chosen class's activities in one table. Built here
+  // because the page is built once and "today" keeps moving; the calendars hold
+  // every date. Dates are YYYY-MM-DD strings, and the maths is done in UTC.
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }); // YYYY-MM-DD
+  const weekTable = document.querySelector<HTMLTableElement>("#week");
+  const renderWeek = (classId: string) => {
+    if (!weekTable) return;
+    const { from, to, days } = JSON.parse(weekTable.dataset.week!) as {
+      from: string;
+      to: string;
+      days: Record<string, { label: string; off: boolean }>;
+    };
+    const classDays: Record<string, string[]> = classId
+      ? (JSON.parse(weekTable.dataset.classDays ?? "{}")[classId] ?? {})
+      : {};
+    const weekdayName = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+    const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    const el = (tag: string, className: string, text = "") => {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+
+    const dates: string[] = [];
+    for (let time = Date.parse(`${today}T00:00:00Z`); dates.length < 5; time += 86_400_000) {
+      const weekday = new Date(time).getUTCDay();
+      if (weekday !== 0 && weekday !== 6) dates.push(new Date(time).toISOString().slice(0, 10));
+    }
+
+    // One row per day: the day, then what's on. An ordinary school day with
+    // nothing for the class is left blank.
+    const rows = dates.map((date) => {
+      const school =
+        date < from
+          ? { label: "Summer holiday", off: true }
+          : date > to
+            ? { label: "Dates not published yet", off: false, unknown: true }
+            : days[date];
+      const at = new Date(`${date}T00:00:00Z`);
+
+      const row = document.createElement("tr");
+      if (school?.off) row.classList.add("off");
+      if (date === today) row.classList.add("today");
+
+      const head = document.createElement("th");
+      head.scope = "row";
+      const when = el("span", "date", shortDate.format(at));
+      if (date === today) when.append(" ", el("span", "today-tag", "Today"));
+      head.append(el("span", "weekday", weekdayName.format(at)), when);
+
+      const what = el("div", "whats-on");
+      if (school) {
+        const kind = school.off ? "closed" : "unknown" in school ? "unknown" : "tag term";
+        what.append(el("span", kind, school.label));
+      }
+      for (const label of classDays[date] ?? []) what.append(el("span", "tag", label));
+      const cell = document.createElement("td");
+      if (what.childElementCount) cell.append(what);
+
+      row.append(head, cell);
+      return row;
+    });
+    weekTable.tBodies[0].replaceChildren(...rows);
+    weekTable.hidden = false;
+  };
+
+  // Show one class's parts (its calendar) and that class in the week ahead. With
+  // no class chosen, the school's own calendar (data-no-class) shows instead.
+  const showClass = (parts: HTMLElement[], id: string) => {
+    for (const part of parts) part.hidden = part.dataset.class !== id;
+    for (const part of document.querySelectorAll<HTMLElement>("[data-no-class]")) part.hidden = id !== "";
+    renderWeek(id);
+  };
+
+  // Class picker: show only the chosen class's calendar (every element with
+  // data-class). The class comes from ?class= (the home page search
+  // sets it), else from this device's last choice for this school and year.
+  // The storage key includes the year, so the choice resets when classes change
+  // in September. Storage can be unavailable, so every use is wrapped.
+  const classesBox = document.querySelector<HTMLElement>("[data-classes]");
+  const classPicker = classesBox?.querySelector<HTMLElement>("[data-class-picker]");
+  if (classesBox && classPicker) {
+    const select = classPicker.querySelector("select")!;
+    const parts = [...document.querySelectorAll<HTMLElement>("[data-class]")];
+    const ids = new Set(parts.map((p) => p.dataset.class!));
+    const key = `class:${classesBox.dataset.classes}`;
+    const show = (id: string) => showClass(parts, id);
+    const remember = (id: string) => {
+      try {
+        if (id) localStorage.setItem(key, id);
+        else localStorage.removeItem(key);
+      } catch {}
+    };
+
+    let chosen = new URLSearchParams(location.search).get("class") ?? "";
+    if (ids.has(chosen)) remember(chosen);
+    else {
+      try {
+        chosen = localStorage.getItem(key) ?? "";
+      } catch {
+        chosen = "";
+      }
+    }
+    if (!ids.has(chosen)) chosen = "";
+    select.value = chosen;
+    show(chosen);
+    classPicker.hidden = false;
+
+    select.addEventListener("change", () => {
+      show(select.value);
+      remember(select.value);
+      // Keep the address shareable: it names the chosen class.
+      const url = new URL(location.href);
+      if (select.value) url.searchParams.set("class", select.value);
+      else url.searchParams.delete("class");
+      history.replaceState(null, "", url);
+    });
+  } else {
+    // No picker: the school's only class (if it has one) is always shown.
+    const parts = [...document.querySelectorAll<HTMLElement>("[data-class]")];
+    showClass(parts, parts[0]?.dataset.class ?? "");
+  }
+
   const helpModal = document.querySelector<HTMLDialogElement>("#help-modal");
   if (helpModal) {
     document.querySelector("#help-trigger")!.addEventListener("click", () => helpModal.showModal());
@@ -169,21 +291,20 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
     });
   }
 
-  // Grey out past dates and show what's coming next. Done in the browser
-  // because the page is built once and "today" keeps moving.
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }); // YYYY-MM-DD
-  const rows = [...document.querySelectorAll<HTMLTableRowElement>("tr[data-end]")];
-  for (const row of rows) row.classList.toggle("past", row.dataset.end! < today);
-
-  const upcoming = (kind: string) => rows.find((r) => r.dataset.kind === kind && r.dataset.end! >= today);
-  const holiday = upcoming("holiday");
-  if (holiday) {
-    document.querySelector("#next-holiday")!.textContent = holiday.dataset.label!;
-    const inset = upcoming("inset");
-    if (inset) {
-      document.querySelector("#next-inset")!.textContent = inset.dataset.label!.replace(/^Inset day: /, "");
-      document.querySelector<HTMLElement>("#next-inset-row")!.hidden = false;
+  // "Next holiday" and "Next inset day", from the school's holidays and inset days.
+  const nextPanel = document.querySelector<HTMLElement>("#next");
+  if (nextPanel) {
+    const nextItems = JSON.parse(nextPanel.dataset.items!) as { kind: string; end: string; label: string }[];
+    const upcoming = (kind: string) => nextItems.find((i) => i.kind === kind && i.end >= today);
+    const holiday = upcoming("holiday");
+    if (holiday) {
+      document.querySelector("#next-holiday")!.textContent = holiday.label;
+      const inset = upcoming("inset");
+      if (inset) {
+        document.querySelector("#next-inset")!.textContent = inset.label.replace(/^Inset day: /, "");
+        document.querySelector<HTMLElement>("#next-inset-row")!.hidden = false;
+      }
+      nextPanel.hidden = false;
     }
-    document.querySelector<HTMLElement>("#next")!.hidden = false;
   }
 </script>

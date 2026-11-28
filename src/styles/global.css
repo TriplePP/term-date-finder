@@ -250,28 +250,112 @@ th {
   font-weight: 600;
 }
 
-tr.past {
+/* The week ahead: one rounded card, a row per day. */
+table.week {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+
+table.week th,
+table.week td {
+  padding: 0.65rem 0.9rem;
+  vertical-align: middle;
+}
+
+table.week tr:last-child th,
+table.week tr:last-child td {
+  border-bottom: none;
+}
+
+table.week th {
+  width: 8.5rem;
+  color: var(--text);
+}
+
+table.week .weekday {
+  display: block;
+}
+
+table.week .date {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+/* Today: an accent bar down the left edge, and a small label. */
+table.week tr.today th {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.today-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* A day with no school: holiday, inset day or bank holiday. */
+table.week tr.off {
+  background: var(--warn-bg);
+}
+
+table.week tr.off .date {
+  color: var(--warn-text);
+}
+
+.whats-on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.whats-on .closed {
+  font-weight: 600;
+  color: var(--warn-text);
+}
+
+.whats-on .unknown {
   color: var(--muted);
 }
 
-tr.inset td:first-child {
+.tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
   font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
+
+.tag.term {
+  background: var(--ok-bg);
+  color: var(--ok-text);
 }
 
 [hidden] {
   display: none !important;
 }
 
-.classes {
-  list-style: none;
-  padding: 0;
-}
-
-.classes > li {
-  margin-bottom: 1rem;
-}
-
-.classes h3 {
+h3 {
   font-size: 1rem;
-  margin: 0 0 0.25rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.panel h3 {
+  margin-top: 0;
+}
+
+.calendar-note {
+  margin-bottom: 0.6rem;
+}
+
+.buttons.spaced {
+  margin-top: 0.6rem;
 }

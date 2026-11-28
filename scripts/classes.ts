@@ -23,6 +23,10 @@ const MAX_TEXT = 40;
 const PLAIN_TEXT = /^[\p{L}\d][\p{L}\d &'\-/.,()]*$/u;
 // Class details must never name people. A title is the cheapest tell.
 const TITLE = /\b(mr|mrs|ms|miss|mx|dr|sir)\b/i;
+// Class calendars hold the school's holidays and inset days too, with UIDs
+// "<urn>-<year>-class-<classId>-holiday-<date>"; an activity with one of these
+// ids would clash with them.
+const RESERVED_ACTIVITY_IDS = ["holiday", "inset"];
 
 /** Where a class feed lives. The year is in the path so a feed never rolls over to next year's class. */
 export const classCalPath = (urn: string, year: string, classId: string): string => `/cal/${urn}/${year}/${classId}.ics`;
@@ -109,6 +113,8 @@ export function validateClasses(raw: unknown, urn: string, year: string, termNum
       if (!isObj(act)) return errors.push(`${w}: must be an object`);
       checkKeys(errors, w, act, ["id", "label", "day"], ["terms"]);
       checkSlug(errors, `${w}.id`, act.id, activityIds);
+      if (RESERVED_ACTIVITY_IDS.includes(act.id as string))
+        errors.push(`${w}.id: "${act.id}" is kept for the school's own events in the class calendar`);
       checkText(errors, `${w}.label`, act.label);
       if (!(WEEKDAYS as readonly unknown[]).includes(act.day))
         errors.push(`${w}.day: must be one of ${WEEKDAYS.join(", ")}`);
