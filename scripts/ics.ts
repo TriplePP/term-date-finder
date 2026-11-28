@@ -1,7 +1,8 @@
 import { addDays, compact } from "./dates.ts";
 import { deriveHolidays } from "./holidays.ts";
 import type { Layer } from "./resolve.ts";
-import type { DatesFile, School } from "./types.ts";
+import { activityDays, type ClassFeeds } from "./classes.ts";
+import type { DatesFile, School, SchoolClass } from "./types.ts";
 
 // Never change this: it is part of every event UID, and changing a UID
 // makes subscribers' calendars show duplicates.
@@ -68,9 +69,41 @@ export function buildIcs(school: School, dates: DatesFile, layer: Layer = "trust
     })),
   ].sort((a, b) => a.start.localeCompare(b.start) || a.uid.localeCompare(b.uid));
 
+  return serialize(`${school.name} – term dates`, calDesc, dates.source.checked, events);
+}
+
+/**
+ * A feed of one class's weekly activities (such as PE) for one year. It holds
+ * only class events, so subscribing to it alongside the school feed never
+ * shows anything twice. UIDs carry the class and activity ids, which is why
+ * those ids must never change or be reused.
+ */
+export function buildClassIcs(school: School, dates: DatesFile, cls: SchoolClass, feeds: ClassFeeds): string {
+  const year = dates.academicYear;
+  const { file, bankHolidays } = feeds;
+  const sourceNote = `${DISCLAIMER} Source: ${file.source.url ?? file.source.note}`;
+  const events: CalEvent[] = cls.weekly
+    .flatMap((activity) =>
+      activityDays(activity, dates.terms, dates.insetDays, bankHolidays).map((day) => ({
+        uid: `${school.urn}-${year}-class-${cls.id}-${activity.id}-${compact(day)}@${UID_DOMAIN}`,
+        start: day,
+        end: day,
+        summary: `${activity.label} (${cls.name})`,
+        description: sourceNote,
+      })),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start) || a.uid.localeCompare(b.uid));
+
+  const calDesc = `Weekly activities for ${cls.name} at ${school.name}, ${year}. Ends at the end of the school year. ${DISCLAIMER}`;
+  // The later of the two sources, so a change to either moves DTSTAMP.
+  const checked = [file.source.checked, dates.source.checked].sort().at(-1)!;
+  return serialize(`${cls.name} – ${school.name} ${year}`, calDesc, checked, events);
+}
+
+function serialize(name: string, calDesc: string, checked: string, events: CalEvent[]): string {
   // Taken from the date the source was checked, not the build time, so the
   // same data always produces the same file.
-  const stamp = `${compact(dates.source.checked)}T000000Z`;
+  const stamp = `${compact(checked)}T000000Z`;
 
   const lines = [
     "BEGIN:VCALENDAR",
@@ -78,7 +111,7 @@ export function buildIcs(school: School, dates: DatesFile, layer: Layer = "trust
     "PRODID:-//TermDates//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeText(`${school.name} – term dates`)}`,
+    `X-WR-CALNAME:${escapeText(name)}`,
     `X-WR-CALDESC:${escapeText(calDesc)}`,
     "X-WR-TIMEZONE:Europe/London",
     "REFRESH-INTERVAL;VALUE=DURATION:P1D",

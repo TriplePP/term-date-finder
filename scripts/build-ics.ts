@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { buildIcs } from "./ics.ts";
+import { classCalPath, classFeeds } from "./classes.ts";
+import { buildClassIcs, buildIcs } from "./ics.ts";
 import { resolveDates } from "./resolve.ts";
 import type { School } from "./types.ts";
 
@@ -9,6 +10,7 @@ const schools = JSON.parse(readFileSync("data/schools.json", "utf8")) as School[
 mkdirSync(OUT_DIR, { recursive: true });
 
 let written = 0;
+let classWritten = 0;
 for (const school of schools) {
   const resolved = resolveDates(school);
   if (!resolved) {
@@ -17,7 +19,18 @@ for (const school of schools) {
   }
   writeFileSync(`${OUT_DIR}/${school.urn}.ics`, buildIcs(school, resolved.dates, resolved.layer));
   written++;
+
+  const result = classFeeds(school.urn, resolved);
+  if (result && !result.ok) console.warn(`skip classes for ${school.urn} ${school.name}: ${result.reason}`);
+  if (result?.ok) {
+    for (const cls of result.feeds.file.classes) {
+      const path = `dist${classCalPath(school.urn, resolved.dates.academicYear, cls.id)}`;
+      mkdirSync(path.slice(0, path.lastIndexOf("/")), { recursive: true });
+      writeFileSync(path, buildClassIcs(school, resolved.dates, cls, result.feeds));
+      classWritten++;
+    }
+  }
 }
 
 cpSync("public", "dist", { recursive: true });
-console.log(`wrote ${written} calendar file(s) to ${OUT_DIR}`);
+console.log(`wrote ${written} school and ${classWritten} class calendar file(s) to ${OUT_DIR}`);

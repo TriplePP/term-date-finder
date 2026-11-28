@@ -1,5 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Classes from "../../components/Classes.astro";
+import Subscribe from "../../components/Subscribe.astro";
 import { formatDate, formatRange, schools, schoolView, type SchoolView } from "../../site.ts";
 
 export function getStaticPaths() {
@@ -7,7 +9,7 @@ export function getStaticPaths() {
 }
 
 const { view } = Astro.props as { view: SchoolView };
-const { school, council, resolved, terms, items } = view;
+const { school, council, resolved, terms, items, classes } = view;
 const calPath = `/cal/${school.urn}.ics`;
 const schoolConfirmed = resolved && resolved.layer !== "council";
 ---
@@ -48,22 +50,10 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
         </div>
 
         <h2>Add to your calendar</h2>
-        <div class="buttons" id="subscribe" data-path={calPath}>
-          <a class="button" id="apple" href={calPath}>
-            iPhone, iPad or Mac
-          </a>
-          <a class="button" id="google" href={calPath} rel="noopener">
-            Google Calendar or Android
-          </a>
-          <div>
-            <div class="copy-row">
-              <input id="cal-url" type="text" readonly value={calPath} aria-label="Calendar address" />
-              <button class="button secondary" id="copy" type="button">
-                Copy
-              </button>
-            </div>
+        <div class="buttons" data-subscribe={calPath}>
+          <Subscribe path={calPath} label="Calendar address">
             <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
-          </div>
+          </Subscribe>
           <p class="hint">
             On Android, add the calendar in Google Calendar first. It then appears in your phone's calendar app.
           </p>
@@ -135,6 +125,8 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
         )}
 
+        {classes && <Classes classes={classes} year={resolved.dates.academicYear} />}
+
         <p class="hint">
           Source: <a href={resolved.dates.source.url} rel="noopener nofollow">{resolved.dates.name} term dates</a>
           <br />
@@ -146,17 +138,17 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
 </Base>
 
 <script>
-  // Fill in absolute calendar links for whichever domain serves the page.
-  const subscribe = document.querySelector<HTMLElement>("#subscribe");
-  if (subscribe) {
-    const https = new URL(subscribe.dataset.path!, location.origin).href;
+  // Fill in absolute calendar links for whichever domain serves the page:
+  // the school calendar and each class calendar (see Subscribe.astro).
+  for (const group of document.querySelectorAll<HTMLElement>("[data-subscribe]")) {
+    const https = new URL(group.dataset.subscribe!, location.origin).href;
     const webcal = https.replace(/^https?:/, "webcal:");
-    document.querySelector<HTMLAnchorElement>("#apple")!.href = webcal;
-    document.querySelector<HTMLAnchorElement>("#google")!.href =
+    group.querySelector<HTMLAnchorElement>("[data-apple]")!.href = webcal;
+    group.querySelector<HTMLAnchorElement>("[data-google]")!.href =
       `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
 
-    const field = document.querySelector<HTMLInputElement>("#cal-url")!;
-    const copy = document.querySelector<HTMLButtonElement>("#copy")!;
+    const field = group.querySelector<HTMLInputElement>("[data-url]")!;
+    const copy = group.querySelector<HTMLButtonElement>("[data-copy]")!;
     field.value = https;
     copy.addEventListener("click", async () => {
       try {

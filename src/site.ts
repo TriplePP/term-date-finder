@@ -1,10 +1,11 @@
 // Build-time data for the pages. Everything here runs during `astro build`.
 
 import { readFileSync } from "node:fs";
+import { classCalPath, classFeeds } from "../scripts/classes.ts";
 import { deriveHolidays } from "../scripts/holidays.ts";
 import { resolveDates, type Resolved } from "../scripts/resolve.ts";
 import { pupilTerms, type PupilTerm } from "../scripts/terms.ts";
-import type { Council, School } from "../scripts/types.ts";
+import type { Council, School, Weekday } from "../scripts/types.ts";
 
 export const REPORT_URL = "https://github.com/TriplePP/term-date-finder/issues/new?template=wrong-date.yml";
 
@@ -26,7 +27,27 @@ export interface SchoolView {
   resolved?: Resolved;
   terms: PupilTerm[];
   items: CalendarItem[];
+  /** Present only when the school has verified class details and their feeds are built. */
+  classes?: ClassView[];
 }
+
+export interface ClassView {
+  id: string;
+  name: string;
+  yearGroups?: string;
+  calPath: string;
+  weekly: { label: string; when: string }[];
+}
+
+const DAY_NAMES: Record<Weekday, string> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+};
+
+const yearGroupName = (g: string): string => (g === "N" ? "Nursery" : g === "R" ? "Reception" : `Year ${g.slice(1)}`);
 
 export function schoolView(school: School): SchoolView {
   const council = councilList.find((c) => c.id === school.council);
@@ -39,7 +60,21 @@ export function schoolView(school: School): SchoolView {
     ...insetDays.map((day) => ({ kind: "inset" as const, name: "Inset day", start: day, end: day })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
-  return { school, council, resolved, terms: pupilTerms(terms, insetDays), items };
+  const feeds = classFeeds(school.urn, resolved);
+  const classes = feeds?.ok
+    ? feeds.feeds.file.classes.map((cls) => ({
+        id: cls.id,
+        name: cls.name,
+        yearGroups: cls.yearGroups?.map(yearGroupName).join(", "),
+        calPath: classCalPath(school.urn, resolved.dates.academicYear, cls.id),
+        weekly: cls.weekly.map((a) => ({
+          label: a.label,
+          when: `${DAY_NAMES[a.day]}s${a.terms ? `, term${a.terms.length > 1 ? "s" : ""} ${a.terms.join(", ")}` : ""}`,
+        })),
+      }))
+    : undefined;
+
+  return { school, council, resolved, terms: pupilTerms(terms, insetDays), items, classes };
 }
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {

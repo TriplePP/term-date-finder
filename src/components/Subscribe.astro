@@ -1,0 +1,28 @@
+---
+// The ways to add one calendar: Apple (webcal), Google Calendar, and an
+// address to copy for everything else. Used for the school calendar and for
+// each class calendar, so they always offer the same options.
+//
+// Put it inside an element with `data-subscribe={path}`: the page script
+// finds those and fills in absolute links for whichever domain serves the page.
+// Anything passed as children goes under the copy row.
+
+interface Props {
+  path: string;
+  label: string; // accessible name for the address field
+  quiet?: boolean; // outline buttons, for when there are several on the page
+}
+
+const { path, label, quiet = false } = Astro.props;
+const buttonClass = quiet ? "button secondary" : "button";
+---
+
+<a class={buttonClass} data-apple href={path}>iPhone, iPad or Mac</a>
+<a class={buttonClass} data-google href={path} rel="noopener">Google Calendar or Android</a>
+<div>
+  <div class="copy-row">
+    <input data-url type="text" readonly value={path} aria-label={label} />
+    <button class="button secondary" data-copy type="button">Copy</button>
+  </div>
+  <slot />
+</div>
