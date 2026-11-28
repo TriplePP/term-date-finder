@@ -48,7 +48,7 @@ const nextItems = JSON.stringify(
         {classes && <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />}
 
         <h2>The week ahead</h2>
-        <table id="week" data-week={JSON.stringify(week)} data-class-days={classDays} hidden>
+        <table id="week" class="week" data-week={JSON.stringify(week)} data-class-days={classDays} hidden>
           <tbody />
         </table>
         <noscript>
@@ -166,7 +166,14 @@ const nextItems = JSON.stringify(
     const classDays: Record<string, string[]> = classId
       ? (JSON.parse(weekTable.dataset.classDays ?? "{}")[classId] ?? {})
       : {};
-    const dayName = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    const weekdayName = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+    const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    const el = (tag: string, className: string, text = "") => {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
 
     const dates: string[] = [];
     for (let time = Date.parse(`${today}T00:00:00Z`); dates.length < 5; time += 86_400_000) {
@@ -174,21 +181,36 @@ const nextItems = JSON.stringify(
       if (weekday !== 0 && weekday !== 6) dates.push(new Date(time).toISOString().slice(0, 10));
     }
 
+    // One row per day: the day, then what's on. An ordinary school day with
+    // nothing for the class is left blank.
     const rows = dates.map((date) => {
       const school =
         date < from
           ? { label: "Summer holiday", off: true }
           : date > to
-            ? { label: "Dates not published yet", off: false }
+            ? { label: "Dates not published yet", off: false, unknown: true }
             : days[date];
-      const parts = [...(school ? [school.label] : []), ...(classDays[date] ?? [])];
+      const at = new Date(`${date}T00:00:00Z`);
+
       const row = document.createElement("tr");
-      if (school?.off) row.className = "off";
+      if (school?.off) row.classList.add("off");
+      if (date === today) row.classList.add("today");
+
       const head = document.createElement("th");
       head.scope = "row";
-      head.textContent = dayName.format(new Date(`${date}T00:00:00Z`)) + (date === today ? " (today)" : "");
+      const when = el("span", "date", shortDate.format(at));
+      if (date === today) when.append(" ", el("span", "today-tag", "Today"));
+      head.append(el("span", "weekday", weekdayName.format(at)), when);
+
+      const what = el("div", "whats-on");
+      if (school) {
+        const kind = school.off ? "closed" : "unknown" in school ? "unknown" : "tag term";
+        what.append(el("span", kind, school.label));
+      }
+      for (const label of classDays[date] ?? []) what.append(el("span", "tag", label));
       const cell = document.createElement("td");
-      cell.textContent = parts.length ? parts.join(" · ") : "School day";
+      if (what.childElementCount) cell.append(what);
+
       row.append(head, cell);
       return row;
     });
