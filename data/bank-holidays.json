@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "verified",
   "source": { "url": "https://www.gov.uk/bank-holidays.json", "checked": "2026-11-28" },
   "academicYears": ["2026-27"],
   "dates": [
