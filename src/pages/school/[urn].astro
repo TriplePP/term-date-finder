@@ -40,6 +40,8 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           )}
         </p>
 
+        {classes && <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />}
+
         <div class="panel" id="next" hidden>
           <p>
             <strong>Next holiday:</strong> <span id="next-holiday" />
@@ -50,10 +52,24 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
         </div>
 
         <h2>Add to your calendar</h2>
+        {classes && <h3>School holidays and inset days</h3>}
         <div class="buttons" data-subscribe={calPath}>
           <Subscribe path={calPath} label="Calendar address">
             <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
           </Subscribe>
+        </div>
+        {
+          classes?.map((cls) => (
+            <div data-class={cls.id}>
+              <h3>{cls.name} class days</h3>
+              <p class="hint">A separate calendar with {cls.name}'s weekly days. Add it as well as the school one.</p>
+              <div class="buttons" data-subscribe={cls.calPath}>
+                <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`} quiet />
+              </div>
+            </div>
+          ))
+        }
+        <div class="buttons spaced">
           <p class="hint">
             On Android, add the calendar in Google Calendar first. It then appears in your phone's calendar app.
           </p>
@@ -125,8 +141,6 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
           <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
         )}
 
-        {classes && <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />}
-
         <p class="hint">
           Source: <a href={resolved.dates.source.url} rel="noopener nofollow">{resolved.dates.name} term dates</a>
           <br />
@@ -160,35 +174,50 @@ const schoolConfirmed = resolved && resolved.layer !== "council";
     });
   }
 
-  // Class picker: show only the chosen class. The choice is remembered on this
-  // device for this school and year (the key includes the year), so a parent
-  // coming back sees their child's class, and it resets when classes change in
-  // September. Storage can be unavailable, so every use is wrapped.
+  // Class picker: show only the chosen class's days and calendar (every
+  // element with data-class). The class comes from ?class= (the home page search
+  // sets it), else from this device's last choice for this school and year.
+  // The storage key includes the year, so the choice resets when classes change
+  // in September. Storage can be unavailable, so every use is wrapped.
   const classesBox = document.querySelector<HTMLElement>("[data-classes]");
   const classPicker = classesBox?.querySelector<HTMLElement>("[data-class-picker]");
   if (classesBox && classPicker) {
     const select = classPicker.querySelector("select")!;
-    const panels = [...classesBox.querySelectorAll<HTMLElement>("[data-class]")];
+    const parts = [...document.querySelectorAll<HTMLElement>("[data-class]")];
+    const ids = new Set(parts.map((p) => p.dataset.class!));
     const key = `class:${classesBox.dataset.classes}`;
     const show = (id: string) => {
-      for (const panel of panels) panel.hidden = panel.dataset.class !== id;
+      for (const part of parts) part.hidden = part.dataset.class !== id;
+    };
+    const remember = (id: string) => {
+      try {
+        if (id) localStorage.setItem(key, id);
+        else localStorage.removeItem(key);
+      } catch {}
     };
 
-    let saved = "";
-    try {
-      saved = localStorage.getItem(key) ?? "";
-    } catch {}
-    if (!panels.some((p) => p.dataset.class === saved)) saved = "";
-    select.value = saved;
-    show(saved);
+    let chosen = new URLSearchParams(location.search).get("class") ?? "";
+    if (ids.has(chosen)) remember(chosen);
+    else {
+      try {
+        chosen = localStorage.getItem(key) ?? "";
+      } catch {
+        chosen = "";
+      }
+    }
+    if (!ids.has(chosen)) chosen = "";
+    select.value = chosen;
+    show(chosen);
     classPicker.hidden = false;
 
     select.addEventListener("change", () => {
       show(select.value);
-      try {
-        if (select.value) localStorage.setItem(key, select.value);
-        else localStorage.removeItem(key);
-      } catch {}
+      remember(select.value);
+      // Keep the address shareable: it names the chosen class.
+      const url = new URL(location.href);
+      if (select.value) url.searchParams.set("class", select.value);
+      else url.searchParams.delete("class");
+      history.replaceState(null, "", url);
     });
   }
 

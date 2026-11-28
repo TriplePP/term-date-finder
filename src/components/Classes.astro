@@ -1,9 +1,11 @@
 ---
-// The class picker on a school page. Every class is in the HTML; the page
-// script reveals the picker and shows only the chosen class. Without
-// JavaScript, every class stays visible.
+// The class part of a school page: a picker and each class's weekly days.
+// Each class's calendar buttons sit in the page's "Add to your calendar"
+// section. Everything that belongs to one class carries data-class={id}, and
+// the page script shows only the chosen class's parts (from ?class=, which the
+// home page search sets, or this device's last choice). Without JavaScript
+// every class is shown.
 import type { ClassView } from "../site.ts";
-import Subscribe from "./Subscribe.astro";
 
 interface Props {
   classes: ClassView[];
@@ -16,12 +18,8 @@ const { classes, year, urn } = Astro.props;
 const picker = classes.length > 1;
 ---
 
-<h2>Your child's class</h2>
-<p class="hint">
-  See the weekly days for your child's class, such as PE, and add them to your calendar. Class calendars end in July,
-  so choose your child's new class each September.
-</p>
-<div class="classes" data-classes={`${urn}-${year}`}>
+<section class="classes" data-classes={`${urn}-${year}`}>
+  <h2>Your child's class</h2>
   {
     picker && (
       <div data-class-picker hidden>
@@ -40,7 +38,7 @@ const picker = classes.length > 1;
   }
   {
     classes.map((cls) => (
-      <section class="panel" data-class={cls.id}>
+      <div class="panel" data-class={cls.id}>
         <h3>
           {cls.name}
           {cls.yearGroups && <span class="hint"> · {cls.yearGroups}</span>}
@@ -52,10 +50,8 @@ const picker = classes.length > 1;
             </li>
           ))}
         </ul>
-        <div class="buttons" data-subscribe={cls.calPath}>
-          <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`} quiet />
-        </div>
-      </section>
+      </div>
     ))
   }
-</div>
+  <p class="hint">Classes change each September. Choose your child's new class then.</p>
+</section>

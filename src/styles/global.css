@@ -262,7 +262,15 @@ tr.inset td:first-child {
   display: none !important;
 }
 
-.classes h3 {
+h3 {
   font-size: 1rem;
-  margin: 0 0 0.25rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.panel h3 {
+  margin-top: 0;
+}
+
+.buttons.spaced {
+  margin-top: 0.6rem;
 }
