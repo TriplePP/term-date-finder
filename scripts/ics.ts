@@ -43,16 +43,15 @@ export function foldLine(line: string): string {
   return parts.join("\r\n ");
 }
 
-export function buildIcs(school: School, dates: DatesFile, layer: Layer = "trust"): string {
-  const year = dates.academicYear;
-  const uid = (type: string, date: string) => `${school.urn}-${year}-${type}-${compact(date)}@${UID_DOMAIN}`;
+/**
+ * The school's holidays and inset days. `uidPrefix` starts every UID: the
+ * school feed uses "<urn>-<year>" and a class feed adds "-class-<classId>", so
+ * each feed's UIDs are its own. Never change either prefix.
+ */
+function schoolEvents(dates: DatesFile, uidPrefix: string): CalEvent[] {
+  const uid = (type: string, date: string) => `${uidPrefix}-${type}-${compact(date)}@${UID_DOMAIN}`;
   const sourceNote = `${DISCLAIMER} Source: ${dates.source.url}`;
-  const calDesc =
-    layer === "council"
-      ? `School holidays for ${school.name}, from the council's term dates. Inset days are not included. ${DISCLAIMER}`
-      : `School holidays and inset days for ${school.name}. ${DISCLAIMER}`;
-
-  const events: CalEvent[] = [
+  return [
     ...deriveHolidays(dates.terms).map((h) => ({
       uid: uid("holiday", h.start),
       start: h.start,
@@ -67,34 +66,44 @@ export function buildIcs(school: School, dates: DatesFile, layer: Layer = "trust
       summary: "Inset day – school closed to pupils",
       description: sourceNote,
     })),
-  ].sort((a, b) => a.start.localeCompare(b.start) || a.uid.localeCompare(b.uid));
+  ];
+}
 
+const byDate = (a: CalEvent, b: CalEvent) => a.start.localeCompare(b.start) || a.uid.localeCompare(b.uid);
+
+export function buildIcs(school: School, dates: DatesFile, layer: Layer = "trust"): string {
+  const calDesc =
+    layer === "council"
+      ? `School holidays for ${school.name}, from the council's term dates. Inset days are not included. ${DISCLAIMER}`
+      : `School holidays and inset days for ${school.name}. ${DISCLAIMER}`;
+  const events = schoolEvents(dates, `${school.urn}-${dates.academicYear}`).sort(byDate);
   return serialize(`${school.name} – term dates`, calDesc, dates.source.checked, events);
 }
 
 /**
- * A feed of one class's weekly activities (such as PE) for one year. It holds
- * only class events, so subscribing to it alongside the school feed never
- * shows anything twice. UIDs carry the class and activity ids, which is why
- * those ids must never change or be reused.
+ * One class's calendar for one year: the school's holidays and inset days,
+ * plus the class's weekly activities (such as PE), so a parent adds just one
+ * calendar. UIDs carry the class id, and activity UIDs the activity id, which
+ * is why those ids must never change or be reused ("holiday" and "inset" are
+ * reserved for the school's events).
  */
 export function buildClassIcs(school: School, dates: DatesFile, cls: SchoolClass, feeds: ClassFeeds): string {
   const year = dates.academicYear;
+  const prefix = `${school.urn}-${year}-class-${cls.id}`;
   const { file, bankHolidays } = feeds;
   const sourceNote = `${DISCLAIMER} Source: ${file.source.url ?? file.source.note}`;
-  const events: CalEvent[] = cls.weekly
-    .flatMap((activity) =>
-      activityDays(activity, dates.terms, dates.insetDays, bankHolidays).map((day) => ({
-        uid: `${school.urn}-${year}-class-${cls.id}-${activity.id}-${compact(day)}@${UID_DOMAIN}`,
-        start: day,
-        end: day,
-        summary: `${activity.label} (${cls.name})`,
-        description: sourceNote,
-      })),
-    )
-    .sort((a, b) => a.start.localeCompare(b.start) || a.uid.localeCompare(b.uid));
+  const activities: CalEvent[] = cls.weekly.flatMap((activity) =>
+    activityDays(activity, dates.terms, dates.insetDays, bankHolidays).map((day) => ({
+      uid: `${prefix}-${activity.id}-${compact(day)}@${UID_DOMAIN}`,
+      start: day,
+      end: day,
+      summary: `${activity.label} (${cls.name})`,
+      description: sourceNote,
+    })),
+  );
+  const events = [...schoolEvents(dates, prefix), ...activities].sort(byDate);
 
-  const calDesc = `Weekly activities for ${cls.name} at ${school.name}, ${year}. Ends at the end of the school year. ${DISCLAIMER}`;
+  const calDesc = `School holidays, inset days and ${cls.name}'s weekly activities at ${school.name}, ${year}. Ends at the end of the school year. ${DISCLAIMER}`;
   // The later of the two sources, so a change to either moves DTSTAMP.
   const checked = [file.source.checked, dates.source.checked].sort().at(-1)!;
   return serialize(`${cls.name} – ${school.name} ${year}`, calDesc, checked, events);

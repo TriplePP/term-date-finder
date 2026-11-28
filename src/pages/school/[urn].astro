@@ -69,19 +69,26 @@ const nextItems = JSON.stringify(
         </div>
 
         <h2>Add to your calendar</h2>
-        {classes && <h3>School holidays and inset days</h3>}
-        <div class="buttons" data-subscribe={calPath}>
-          <Subscribe path={calPath} label="Calendar address">
-            <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
-          </Subscribe>
+        {/* One calendar to add: the chosen class's (school dates plus its days),
+            or the school's when no class is chosen. The page script shows one. */}
+        <div data-no-class={classes ? "" : undefined}>
+          {classes && (
+            <p class="hint calendar-note">Holidays and inset days. Choose your child's class above to add its days too.</p>
+          )}
+          <div class="buttons" data-subscribe={calPath}>
+            <Subscribe path={calPath} label="Calendar address">
+              <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
+            </Subscribe>
+          </div>
         </div>
         {
           classes?.map((cls) => (
             <div data-class={cls.id}>
-              <h3>{cls.name} class days</h3>
-              <p class="hint">A separate calendar with {cls.name}'s weekly days. Add it as well as the school one.</p>
+              <p class="hint calendar-note">Holidays, inset days and {cls.name}'s days, such as PE, in one calendar.</p>
               <div class="buttons" data-subscribe={cls.calPath}>
-                <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`} quiet />
+                <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`}>
+                  <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
+                </Subscribe>
               </div>
             </div>
           ))
@@ -218,8 +225,16 @@ const nextItems = JSON.stringify(
     weekTable.hidden = false;
   };
 
-  // Class picker: show only the chosen class's days and calendar (every
-  // element with data-class). The class comes from ?class= (the home page search
+  // Show one class's parts (its calendar) and that class in the week ahead. With
+  // no class chosen, the school's own calendar (data-no-class) shows instead.
+  const showClass = (parts: HTMLElement[], id: string) => {
+    for (const part of parts) part.hidden = part.dataset.class !== id;
+    for (const part of document.querySelectorAll<HTMLElement>("[data-no-class]")) part.hidden = id !== "";
+    renderWeek(id);
+  };
+
+  // Class picker: show only the chosen class's calendar (every element with
+  // data-class). The class comes from ?class= (the home page search
   // sets it), else from this device's last choice for this school and year.
   // The storage key includes the year, so the choice resets when classes change
   // in September. Storage can be unavailable, so every use is wrapped.
@@ -230,10 +245,7 @@ const nextItems = JSON.stringify(
     const parts = [...document.querySelectorAll<HTMLElement>("[data-class]")];
     const ids = new Set(parts.map((p) => p.dataset.class!));
     const key = `class:${classesBox.dataset.classes}`;
-    const show = (id: string) => {
-      for (const part of parts) part.hidden = part.dataset.class !== id;
-      renderWeek(id);
-    };
+    const show = (id: string) => showClass(parts, id);
     const remember = (id: string) => {
       try {
         if (id) localStorage.setItem(key, id);
@@ -266,7 +278,8 @@ const nextItems = JSON.stringify(
     });
   } else {
     // No picker: the school's only class (if it has one) is always shown.
-    renderWeek(document.querySelector<HTMLElement>("[data-class]")?.dataset.class ?? "");
+    const parts = [...document.querySelectorAll<HTMLElement>("[data-class]")];
+    showClass(parts, parts[0]?.dataset.class ?? "");
   }
 
   const helpModal = document.querySelector<HTMLDialogElement>("#help-modal");

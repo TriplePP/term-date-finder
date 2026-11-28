@@ -352,6 +352,10 @@ h3 {
   margin-top: 0;
 }
 
+.calendar-note {
+  margin-bottom: 0.6rem;
+}
+
 .buttons.spaced {
   margin-top: 0.6rem;
 }
