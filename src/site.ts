@@ -6,7 +6,7 @@ import { addDays, isWeekend } from "../scripts/dates.ts";
 import { deriveHolidays } from "../scripts/holidays.ts";
 import { resolveDates, type Resolved } from "../scripts/resolve.ts";
 import { pupilTerms, type PupilTerm } from "../scripts/terms.ts";
-import type { Council, DatesFile, School, Weekday } from "../scripts/types.ts";
+import type { Council, DatesFile, School } from "../scripts/types.ts";
 
 export const REPORT_URL = "https://github.com/TriplePP/term-date-finder/issues/new?template=wrong-date.yml";
 
@@ -51,7 +51,6 @@ export interface ClassView {
   name: string;
   yearGroups?: string;
   calPath: string;
-  weekly: { label: string; when: string }[];
   /** Each date the class has something on, with what: { "2026-11-30": ["PE"] }. */
   days: Record<string, string[]>;
 }
@@ -76,23 +75,7 @@ export function weekData(dates: DatesFile, terms: PupilTerm[], bankHolidays: str
   return { from, to: holidays.at(-1)!.end, days };
 }
 
-const DAY_NAMES: Record<Weekday, string> = {
-  mon: "Monday",
-  tue: "Tuesday",
-  wed: "Wednesday",
-  thu: "Thursday",
-  fri: "Friday",
-};
-
 const yearGroupName = (g: string): string => (g === "N" ? "Nursery" : g === "R" ? "Reception" : `Year ${g.slice(1)}`);
-
-/** "1", "1 and 2", "1, 2 and 5". */
-const andList = (items: (string | number)[]): string =>
-  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-
-/** When a weekly activity happens, in words: "Tuesdays" or "Fridays in terms 3 and 4". */
-export const activityWhen = (day: Weekday, terms?: number[]): string =>
-  `${DAY_NAMES[day]}s${terms ? ` in term${terms.length > 1 ? "s" : ""} ${andList(terms)}` : ""}`;
 
 export function schoolView(school: School): SchoolView {
   const council = councilList.find((c) => c.id === school.council);
@@ -116,10 +99,6 @@ export function schoolView(school: School): SchoolView {
           name: cls.name,
           yearGroups: cls.yearGroups?.map(yearGroupName).join(", "),
           calPath: classCalPath(school.urn, resolved.dates.academicYear, cls.id),
-          weekly: cls.weekly.map((a) => ({
-            label: a.label,
-            when: activityWhen(a.day, a.terms),
-          })),
           days,
         };
       })

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import mnsp from "../data/trusts/mnsp/2026-27.json" with { type: "json" };
 import { pupilTerms } from "../scripts/terms.ts";
 import type { DatesFile } from "../scripts/types.ts";
-import { activityWhen, weekData } from "./site.ts";
+import { weekData } from "./site.ts";
 
 const dates = mnsp as DatesFile;
 const week = weekData(dates, pupilTerms(dates.terms, dates.insetDays), ["2026-12-25", "2026-12-28", "2027-05-03"]);
@@ -32,12 +32,5 @@ describe("weekData", () => {
   it("covers from the first term to the end of the summer holiday", () => {
     expect(week.from).toBe("2026-09-03");
     expect(week.to).toBe("2027-08-31");
-  });
-});
-
-describe("activityWhen", () => {
-  it("says when, in words", () => {
-    expect(activityWhen("tue")).toBe("Tuesdays");
-    expect(activityWhen("wed", [1, 3, 5])).toBe("Wednesdays in terms 1, 3 and 5");
   });
 });

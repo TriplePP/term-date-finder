@@ -1,10 +1,10 @@
 ---
-// The class part of a school page: a picker and each class's weekly days.
-// Each class's calendar buttons sit in the page's "Add to your calendar"
-// section. Everything that belongs to one class carries data-class={id}, and
-// the page script shows only the chosen class's parts (from ?class=, which the
-// home page search sets, or this device's last choice). Without JavaScript
-// every class is shown.
+// The class part of a school page: the class picker. The chosen class's days
+// appear in the week-ahead table, and its calendar buttons in "Add to your
+// calendar" (those carry data-class={id}; the page script shows only the
+// chosen class's). The class comes from ?class=, which the home page search
+// sets, or this device's last choice. Without JavaScript every class's
+// calendar is shown.
 import type { ClassView } from "../site.ts";
 
 interface Props {
@@ -36,22 +36,11 @@ const picker = classes.length > 1;
       </div>
     )
   }
-  {
-    classes.map((cls) => (
-      <div class="panel" data-class={cls.id}>
-        <h3>
-          {cls.name}
-          {cls.yearGroups && <span class="hint"> · {cls.yearGroups}</span>}
-        </h3>
-        <ul>
-          {cls.weekly.map((a) => (
-            <li>
-              <strong>{a.label}:</strong> {a.when}
-            </li>
-          ))}
-        </ul>
-      </div>
-    ))
-  }
+  {!picker && (
+    <p>
+      <strong>{classes[0].name}</strong>
+      {classes[0].yearGroups && <span class="hint"> · {classes[0].yearGroups}</span>}
+    </p>
+  )}
   <p class="hint">Classes change each September. Choose your child's new class then.</p>
 </section>
