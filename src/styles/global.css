@@ -250,8 +250,8 @@ th {
   font-weight: 600;
 }
 
-/* The week ahead: one rounded card, a row per day. */
-table.week {
+/* Term dates and the week ahead: a rounded card with one row per term or day. */
+table.card-table {
   border: 1px solid var(--border);
   border-radius: 12px;
   border-collapse: separate;
@@ -259,22 +259,65 @@ table.week {
   overflow: hidden;
 }
 
-table.week th,
-table.week td {
+table.card-table th,
+table.card-table td {
   padding: 0.65rem 0.9rem;
   vertical-align: middle;
 }
 
-table.week tr:last-child th,
-table.week tr:last-child td {
+table.card-table tr:last-child th,
+table.card-table tr:last-child td {
   border-bottom: none;
 }
 
-table.week th {
+table.card-table th {
   width: 8.5rem;
   color: var(--text);
 }
 
+/* A row with no school: a holiday, inset day or bank holiday. */
+table.card-table tr.off {
+  background: var(--warn-bg);
+}
+
+/* Today's row, or the current term or holiday: an accent bar down the left. */
+table.card-table tr.today th,
+table.card-table tr.current th {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+table.card-table tr.current th::after {
+  content: "Now";
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Term dates */
+table.year tr.off th,
+table.year tr.off td {
+  color: var(--warn-text);
+}
+
+table.year tr.past {
+  opacity: 0.55;
+}
+
+table.year .dates {
+  display: block;
+  font-weight: 600;
+}
+
+table.year .closures {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The week ahead */
 table.week .weekday {
   display: block;
 }
@@ -286,22 +329,12 @@ table.week .date {
   font-size: 0.85rem;
 }
 
-/* Today: an accent bar down the left edge, and a small label. */
-table.week tr.today th {
-  box-shadow: inset 4px 0 0 var(--accent);
-}
-
 .today-tag {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-
-/* A day with no school: holiday, inset day or bank holiday. */
-table.week tr.off {
-  background: var(--warn-bg);
 }
 
 table.week tr.off .date {

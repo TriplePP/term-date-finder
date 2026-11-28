@@ -2,21 +2,20 @@
 import Base from "../../layouts/Base.astro";
 import Classes from "../../components/Classes.astro";
 import Subscribe from "../../components/Subscribe.astro";
-import { formatDate, formatRange, schools, schoolView, type SchoolView } from "../../site.ts";
+import { formatDate, formatDay, schools, schoolView, type SchoolView } from "../../site.ts";
 
 export function getStaticPaths() {
   return schools.map((school) => ({ params: { urn: school.urn }, props: { view: schoolView(school) } }));
 }
 
 const { view } = Astro.props as { view: SchoolView };
-const { school, council, resolved, items, week, classes } = view;
+const { school, council, resolved, year, week, classes } = view;
 const calPath = `/cal/${school.urn}.ics`;
 const schoolConfirmed = resolved && resolved.layer !== "council";
-// Data for the page script: the week-ahead table and the "Next holiday" panel.
+// Each class's days, for the week-ahead table that the page script builds.
 const classDays = classes && JSON.stringify(Object.fromEntries(classes.map((c) => [c.id, c.days])));
-const nextItems = JSON.stringify(
-  items.map((i) => ({ kind: i.kind, end: i.end, label: `${i.name}: ${formatRange(i.start, i.end)}` })),
-);
+const span = (start: string, end: string) => (start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`);
+const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s" : ""}: ${list.map(formatDay).join(", ")}`;
 ---
 
 <Base
@@ -45,28 +44,53 @@ const nextItems = JSON.stringify(
           )}
         </p>
 
-        {classes && <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />}
-
-        <h2>The week ahead</h2>
-        <table id="week" class="week" data-week={JSON.stringify(week)} data-class-days={classDays} hidden>
-          <tbody />
+        <h2>Term dates {resolved.dates.academicYear}</h2>
+        <table class="card-table year">
+          <tbody>
+            {year.map((row) =>
+              row.kind === "term" ? (
+                <tr data-from={row.from} data-to={row.to}>
+                  <th scope="row">Term {row.term}</th>
+                  <td>
+                    <span class="dates">{span(row.start, row.end)}</span>
+                    {row.insetDays.length > 0 && <span class="closures">{days("Inset day", row.insetDays)}</span>}
+                    {row.bankHolidays.length > 0 && (
+                      <span class="closures">{days("Bank holiday", row.bankHolidays)}</span>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                <tr class="off" data-from={row.from} data-to={row.to}>
+                  <th scope="row">{row.name}</th>
+                  <td>
+                    <span class="dates">{span(row.start, row.end)}</span>
+                  </td>
+                </tr>
+              ),
+            )}
+          </tbody>
         </table>
-        <noscript>
-          <p class="hint">Turn on JavaScript to see the week ahead.</p>
-        </noscript>
-        {!schoolConfirmed && (
-          <p class="hint">Your school sets its own inset days. They aren't shown here yet.</p>
-        )}
-        <p class="hint">The calendar below has every date for the year.</p>
+        <p class="hint">
+          Terms show the first and last days for pupils.
+          {!schoolConfirmed && " Your school sets its own inset days. They aren't shown here yet."}
+        </p>
 
-        <div class="panel" id="next" data-items={nextItems} hidden>
-          <p>
-            <strong>Next holiday:</strong> <span id="next-holiday" />
-          </p>
-          <p id="next-inset-row" hidden>
-            <strong>Next inset day:</strong> <span id="next-inset" />
-          </p>
-        </div>
+        {
+          classes && (
+            <>
+              <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />
+              <section data-week-section hidden>
+                <h2>The week ahead</h2>
+                <table id="week" class="card-table week" data-week={JSON.stringify(week)} data-class-days={classDays}>
+                  <tbody />
+                </table>
+                <noscript>
+                  <p class="hint">Turn on JavaScript to see the week ahead.</p>
+                </noscript>
+              </section>
+            </>
+          )
+        }
 
         <h2>Add to your calendar</h2>
         {/* One calendar to add: the chosen class's (school dates plus its days),
@@ -157,14 +181,17 @@ const nextItems = JSON.stringify(
     });
   }
 
-  // The week ahead: five weekdays from today (from Monday at a weekend), with the
-  // school's days and the chosen class's activities in one table. Built here
+  // The week ahead for the chosen class: five weekdays from today (from Monday
+  // at a weekend), with the school's days and the class's activities in one table. Built here
   // because the page is built once and "today" keeps moving; the calendars hold
   // every date. Dates are YYYY-MM-DD strings, and the maths is done in UTC.
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }); // YYYY-MM-DD
   const weekTable = document.querySelector<HTMLTableElement>("#week");
   const renderWeek = (classId: string) => {
     if (!weekTable) return;
+    // Shown only once a class is chosen: it's that class's week.
+    weekTable.closest<HTMLElement>("[data-week-section]")!.hidden = !classId;
+    if (!classId) return;
     const { from, to, days } = JSON.parse(weekTable.dataset.week!) as {
       from: string;
       to: string;
@@ -222,7 +249,6 @@ const nextItems = JSON.stringify(
       return row;
     });
     weekTable.tBodies[0].replaceChildren(...rows);
-    weekTable.hidden = false;
   };
 
   // Show one class's parts (its calendar) and that class in the week ahead. With
@@ -291,20 +317,9 @@ const nextItems = JSON.stringify(
     });
   }
 
-  // "Next holiday" and "Next inset day", from the school's holidays and inset days.
-  const nextPanel = document.querySelector<HTMLElement>("#next");
-  if (nextPanel) {
-    const nextItems = JSON.parse(nextPanel.dataset.items!) as { kind: string; end: string; label: string }[];
-    const upcoming = (kind: string) => nextItems.find((i) => i.kind === kind && i.end >= today);
-    const holiday = upcoming("holiday");
-    if (holiday) {
-      document.querySelector("#next-holiday")!.textContent = holiday.label;
-      const inset = upcoming("inset");
-      if (inset) {
-        document.querySelector("#next-inset")!.textContent = inset.label.replace(/^Inset day: /, "");
-        document.querySelector<HTMLElement>("#next-inset-row")!.hidden = false;
-      }
-      nextPanel.hidden = false;
-    }
+  // Term dates: dim the rows that are over and highlight the current one.
+  for (const row of document.querySelectorAll<HTMLTableRowElement>("tr[data-from]")) {
+    row.classList.toggle("past", row.dataset.to! < today);
+    row.classList.toggle("current", row.dataset.from! <= today && today <= row.dataset.to!);
   }
 </script>
