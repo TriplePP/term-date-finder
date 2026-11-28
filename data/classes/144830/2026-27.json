@@ -1,0 +1,25 @@
+{
+  "urn": "144830",
+  "academicYear": "2026-27",
+  "status": "verified",
+  "source": { "note": "School emails to parents, Sep 2026", "checked": "2026-11-28" },
+  "classes": [
+    {
+      "id": "venus",
+      "name": "Venus",
+      "weekly": [
+        { "id": "pe-mon", "label": "PE", "day": "mon" },
+        { "id": "pe-fri", "label": "PE", "day": "fri" }
+      ]
+    },
+    {
+      "id": "neptune",
+      "name": "Neptune",
+      "weekly": [
+        { "id": "pe-wed", "label": "PE", "day": "wed" },
+        { "id": "pe-thu", "label": "PE", "day": "thu" },
+        { "id": "swimming", "label": "Swimming", "day": "wed", "terms": [1, 3, 5] }
+      ]
+    }
+  ]
+}
