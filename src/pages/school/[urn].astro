@@ -44,60 +44,12 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
           )}
         </p>
 
-        <h2>Term dates {resolved.dates.academicYear}</h2>
-        <table class="card-table year">
-          <tbody>
-            {year.map((row) =>
-              row.kind === "term" ? (
-                <tr data-from={row.from} data-to={row.to}>
-                  <th scope="row">Term {row.term}</th>
-                  <td>
-                    <span class="dates">{span(row.start, row.end)}</span>
-                    {row.insetDays.length > 0 && <span class="closures">{days("Inset day", row.insetDays)}</span>}
-                    {row.bankHolidays.length > 0 && (
-                      <span class="closures">{days("Bank holiday", row.bankHolidays)}</span>
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                <tr class="off" data-from={row.from} data-to={row.to}>
-                  <th scope="row">{row.name}</th>
-                  <td>
-                    <span class="dates">{span(row.start, row.end)}</span>
-                  </td>
-                </tr>
-              ),
-            )}
-          </tbody>
-        </table>
-        <p class="hint">
-          Terms show the first and last days for pupils.
-          {!schoolConfirmed && " Your school sets its own inset days. They aren't shown here yet."}
-        </p>
-
-        {
-          classes && (
-            <>
-              <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />
-              <section data-week-section hidden>
-                <h2>The week ahead</h2>
-                <table id="week" class="card-table week" data-week={JSON.stringify(week)} data-class-days={classDays}>
-                  <tbody />
-                </table>
-                <noscript>
-                  <p class="hint">Turn on JavaScript to see the week ahead.</p>
-                </noscript>
-              </section>
-            </>
-          )
-        }
-
         <h2>Add to your calendar</h2>
         {/* One calendar to add: the chosen class's (school dates plus its days),
             or the school's when no class is chosen. The page script shows one. */}
         <div data-no-class={classes ? "" : undefined}>
           {classes && (
-            <p class="hint calendar-note">Holidays and inset days. Choose your child's class above to add its days too.</p>
+            <p class="hint calendar-note">Holidays and inset days. Choose your child's class below to add its days too.</p>
           )}
           <div class="buttons" data-subscribe={calPath}>
             <Subscribe path={calPath} label="Calendar address">
@@ -147,6 +99,54 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
           </p>
           <button type="button" class="button secondary" id="help-close">Close</button>
         </dialog>
+
+        <h2>Term dates {resolved.dates.academicYear}</h2>
+        <table class="card-table year">
+          <tbody>
+            {year.map((row) =>
+              row.kind === "term" ? (
+                <tr data-from={row.from} data-to={row.to}>
+                  <th scope="row">Term {row.term}</th>
+                  <td>
+                    <span class="dates">{span(row.start, row.end)}</span>
+                    {row.insetDays.length > 0 && <span class="closures">{days("Inset day", row.insetDays)}</span>}
+                    {row.bankHolidays.length > 0 && (
+                      <span class="closures">{days("Bank holiday", row.bankHolidays)}</span>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                <tr class="off" data-from={row.from} data-to={row.to}>
+                  <th scope="row">{row.name}</th>
+                  <td>
+                    <span class="dates">{span(row.start, row.end)}</span>
+                  </td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+        <p class="hint">
+          Terms show the first and last days for pupils.
+          {!schoolConfirmed && " Your school sets its own inset days. They aren't shown here yet."}
+        </p>
+
+        {
+          classes && (
+            <>
+              <Classes classes={classes} year={resolved.dates.academicYear} urn={school.urn} />
+              <section data-week-section hidden>
+                <h2>The week ahead</h2>
+                <table id="week" class="card-table week" data-week={JSON.stringify(week)} data-class-days={classDays}>
+                  <tbody />
+                </table>
+                <noscript>
+                  <p class="hint">Turn on JavaScript to see the week ahead.</p>
+                </noscript>
+              </section>
+            </>
+          )
+        }
 
         <p class="hint">
           Source: <a href={resolved.dates.source.url} rel="noopener nofollow">{resolved.dates.name} term dates</a>
