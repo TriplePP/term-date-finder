@@ -100,9 +100,7 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
             <p class="hint calendar-note">Holidays and inset days. Choose your child's class above to add its days too.</p>
           )}
           <div class="buttons" data-subscribe={calPath}>
-            <Subscribe path={calPath} label="Calendar address">
-              <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
-            </Subscribe>
+            <Subscribe path={calPath} label="Calendar address for Outlook" />
           </div>
         </div>
         {
@@ -110,9 +108,7 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
             <div data-class={cls.id}>
               <p class="hint calendar-note">Holidays, inset days and {cls.name}'s days, such as PE, in one calendar.</p>
               <div class="buttons" data-subscribe={cls.calPath}>
-                <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}`}>
-                  <p class="hint">For Outlook and other apps, add a calendar "from the internet" and paste this address.</p>
-                </Subscribe>
+                <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}, for Outlook`} />
               </div>
             </div>
           ))
@@ -143,7 +139,7 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
             then "From URL", and paste the address.
           </p>
           <p>
-            <strong>Outlook and others:</strong> add a calendar "from the internet" and paste the address.
+            <strong>Outlook:</strong> follow the Outlook steps on this page.
           </p>
           <button type="button" class="button secondary" id="help-close">Close</button>
         </dialog>
@@ -176,6 +172,7 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
         await navigator.clipboard.writeText(https);
         copy.textContent = "Copied";
       } catch {
+        // No clipboard access (older browsers, http): select it to copy by hand.
         field.select();
       }
     });
