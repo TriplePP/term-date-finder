@@ -401,3 +401,31 @@ h3 {
 .buttons.spaced {
   margin-top: 0.6rem;
 }
+
+/* The class tick boxes on a school page. */
+.class-picker {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+
+.class-picker legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 400;
+  margin: 0.5rem 0;
+  cursor: pointer;
+}
+
+label.check input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  flex: none;
+}

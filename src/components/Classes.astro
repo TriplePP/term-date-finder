@@ -1,10 +1,12 @@
 ---
-// The class part of a school page: the class picker. The chosen class's days
-// appear in the week-ahead table, and its calendar buttons in "Add to your
-// calendar" (those carry data-class={id}; the page script shows only the
-// chosen class's). The class comes from ?class=, which the home page search
-// sets, or this device's last choice. Without JavaScript every class's
-// calendar is shown.
+// The class part of a school page: a tick box per class, so a family with
+// children in several classes can tick each one. The ticked classes' days
+// appear in the week-ahead table, and "Add to your calendar" offers one
+// calendar for them: a class's own (data-class={id}) when one is ticked, the
+// combined calendar (data-combined) when several are. The choice comes from
+// ?class= (one id or a comma list), or this device's last choice. Without
+// JavaScript every class's own calendar is shown.
+import { MAX_COMBINED } from "../../scripts/combined.ts";
 import type { ClassView } from "../site.ts";
 
 interface Props {
@@ -22,18 +24,22 @@ const picker = classes.length > 1;
   <h2>Your child's class</h2>
   {
     picker && (
-      <div data-class-picker hidden>
-        <label for="class-select">Class for {year}</label>
-        <select id="class-select">
-          <option value="">Choose a class</option>
-          {classes.map((cls) => (
-            <option value={cls.id}>
+      <fieldset class="class-picker" data-class-picker data-max={MAX_COMBINED} hidden>
+        <legend>Classes for {year}</legend>
+        <p class="hint">Tick each of your children's classes to get one calendar for all of them.</p>
+        {classes.map((cls) => (
+          <label class="check">
+            <input type="checkbox" value={cls.id} />
+            <span>
               {cls.name}
-              {cls.yearGroups && ` (${cls.yearGroups})`}
-            </option>
-          ))}
-        </select>
-      </div>
+              {cls.yearGroups && <span class="hint"> ({cls.yearGroups})</span>}
+            </span>
+          </label>
+        ))}
+        <p class="hint" data-max-note hidden>
+          You can combine up to {MAX_COMBINED} classes.
+        </p>
+      </fieldset>
     )
   }
   {!picker && (
