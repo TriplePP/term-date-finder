@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import mnsp from "../data/trusts/mnsp/2026-27.json" with { type: "json" };
-import { buildIcs, foldLine } from "./ics.ts";
+import { foldLine } from "./ics-core.ts";
+import { buildIcs } from "./ics.ts";
 import type { DatesFile } from "./types.ts";
 
 const school = { urn: "144830", name: "Midsomer Norton Primary School", council: "bathnes", trust: "mnsp" };
