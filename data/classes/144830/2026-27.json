@@ -4,7 +4,14 @@
   "status": "verified",
   "source": { "note": "School emails and website class list", "checked": "2026-12-08" },
   "classes": [
-    { "id": "star", "name": "Star", "weekly": [] },
+    {
+      "id": "star",
+      "name": "Star",
+      "weekly": [
+        { "id": "reading-books", "label": "Reading books changed", "day": "mon" },
+        { "id": "library", "label": "Library", "day": "fri" }
+      ]
+    },
     {
       "id": "venus",
       "name": "Venus",
@@ -13,7 +20,14 @@
         { "id": "pe-fri", "label": "PE", "day": "fri" }
       ]
     },
-    { "id": "mars", "name": "Mars", "weekly": [] },
+    {
+      "id": "mars",
+      "name": "Mars",
+      "weekly": [
+        { "id": "pe-tue", "label": "PE", "day": "tue" },
+        { "id": "pe-fri", "label": "PE", "day": "fri" }
+      ]
+    },
     {
       "id": "neptune",
       "name": "Neptune",
@@ -23,10 +37,39 @@
         { "id": "swimming", "label": "Swimming", "day": "wed", "terms": [1, 3, 5] }
       ]
     },
-    { "id": "saturn", "name": "Saturn", "weekly": [] },
-    { "id": "jupiter", "name": "Jupiter", "weekly": [] },
-    { "id": "earth", "name": "Earth", "weekly": [] },
-    { "id": "mercury", "name": "Mercury", "weekly": [] },
+    {
+      "id": "saturn",
+      "name": "Saturn",
+      "weekly": [
+        { "id": "pe-wed", "label": "PE", "day": "wed", "terms": [1, 3, 5] },
+        { "id": "pe-fri", "label": "PE", "day": "fri", "terms": [1, 3, 5] },
+        { "id": "swimming", "label": "Swimming", "day": "wed", "terms": [2, 4, 6] }
+      ]
+    },
+    {
+      "id": "jupiter",
+      "name": "Jupiter",
+      "weekly": [
+        { "id": "pe-tue", "label": "PE", "day": "tue" },
+        { "id": "pe-thu", "label": "PE", "day": "thu" }
+      ]
+    },
+    {
+      "id": "earth",
+      "name": "Earth",
+      "weekly": [
+        { "id": "pe-wed", "label": "PE", "day": "wed" },
+        { "id": "pe-thu", "label": "PE", "day": "thu" }
+      ]
+    },
+    {
+      "id": "mercury",
+      "name": "Mercury",
+      "weekly": [
+        { "id": "pe-thu", "label": "PE", "day": "thu" },
+        { "id": "pe-fri", "label": "PE", "day": "fri" }
+      ]
+    },
     { "id": "comets", "name": "Comets", "weekly": [] }
   ]
 }
