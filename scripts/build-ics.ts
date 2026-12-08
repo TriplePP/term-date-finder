@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { classCalPath, classFeeds } from "./classes.ts";
-import { buildClassIcs, buildIcs } from "./ics.ts";
+import { combinedDataPath } from "./combined.ts";
+import { buildClassIcs, buildCombinedData, buildIcs } from "./ics.ts";
 import { resolveDates } from "./resolve.ts";
 import type { School } from "./types.ts";
 
@@ -11,6 +12,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 
 let written = 0;
 let classWritten = 0;
+let combinedWritten = 0;
 for (const school of schools) {
   const resolved = resolveDates(school);
   if (!resolved) {
@@ -29,8 +31,14 @@ for (const school of schools) {
       writeFileSync(path, buildClassIcs(school, resolved.dates, cls, result.feeds));
       classWritten++;
     }
+    // What the combined-calendar Function reads, for families with children in several classes.
+    const dataPath = `dist${combinedDataPath(school.urn, resolved.dates.academicYear)}`;
+    mkdirSync(dataPath.slice(0, dataPath.lastIndexOf("/")), { recursive: true });
+    writeFileSync(dataPath, JSON.stringify(buildCombinedData(school, resolved.dates, result.feeds)));
+    combinedWritten++;
   }
 }
 
 cpSync("public", "dist", { recursive: true });
 console.log(`wrote ${written} school and ${classWritten} class calendar file(s) to ${OUT_DIR}`);
+console.log(`wrote ${combinedWritten} combined-calendar data file(s) to dist/feeds`);

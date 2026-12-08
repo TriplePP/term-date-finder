@@ -1,0 +1,12 @@
+---
+// Built to dist/404.html. Its presence matters as much as its content: without
+// a top-level 404.html, Cloudflare Pages treats the site as a single-page app
+// and answers every missing path, such as a mistyped calendar address, with
+// index.html and a 200, which a calendar app would happily subscribe to.
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Page not found" description="This page doesn't exist.">
+  <h1>Page not found</h1>
+  <p>There's nothing at this address. <a href="/">Find your school</a> to get its calendar.</p>
+</Base>

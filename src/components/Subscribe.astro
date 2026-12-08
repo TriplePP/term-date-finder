@@ -1,11 +1,16 @@
 ---
 // The ways to add one calendar: Apple (webcal), Google Calendar, and an
-// address to copy for everything else. Used for the school calendar and for
-// each class calendar, so they always offer the same options.
+// address to copy for Outlook. Used for the school calendar and for each class
+// calendar, so they always offer the same options.
+//
+// The copy row is labelled for Outlook, with Outlook's own steps, because the
+// https address pasted into a browser downloads a one-off .ics that never
+// updates. It stays https, not webcal: Microsoft's docs only ask for "the path
+// to your Internet calendar file", and new Outlook for Windows is reported to
+// mangle webcal:// links. There is no documented Outlook "add from web" link.
 //
 // Put it inside an element with `data-subscribe={path}`: the page script
 // finds those and fills in absolute links for whichever domain serves the page.
-// Anything passed as children goes under the copy row.
 
 interface Props {
   path: string;
@@ -19,10 +24,22 @@ const buttonClass = quiet ? "button secondary" : "button";
 
 <a class={buttonClass} data-apple href={path}>iPhone, iPad or Mac</a>
 <a class={buttonClass} data-google href={path} rel="noopener">Google Calendar or Android</a>
-<div>
+<div class="outlook">
+  <p class="outlook-title">Outlook</p>
   <div class="copy-row">
     <input data-url type="text" readonly value={path} aria-label={label} />
-    <button class="button secondary" data-copy type="button">Copy</button>
+    <button class="button secondary" data-copy type="button">Copy address</button>
   </div>
-  <slot />
+  <ol class="hint steps">
+    <li>Copy the address.</li>
+    <li>
+      In Outlook on the web, Outlook.com or the new Outlook for Windows, go to Calendar, choose Add calendar, then
+      Subscribe from web.
+    </li>
+    <li>Paste the address, give the calendar a name, and choose Import.</li>
+  </ol>
+  <p class="hint">
+    Classic Outlook for Windows: Calendar, then Open Calendar, then From Internet, and paste the address. Don't paste
+    it into a web browser: that downloads a one-off copy that won't update.
+  </p>
 </div>
