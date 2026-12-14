@@ -21,6 +21,8 @@ const combinedPath =
   resolved && classes && classes.length > 1
     ? combinedCalPath(school.urn, resolved.dates.academicYear, [classes[0].id, classes[1].id])
     : undefined;
+// "PE", "PE and Swimming", "Library, PE and Swimming": only what the class's data holds.
+const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 const span = (start: string, end: string) => (start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`);
 const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s" : ""}: ${list.map(formatDay).join(", ")}`;
 ---
@@ -45,7 +47,9 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
       <>
         <p>
           {schoolConfirmed ? (
-            <span class="badge ok">School dates confirmed</span>
+            <span class="badge ok">
+              {resolved.layer === "trust" ? "Dates from the trust's published calendar" : "Dates from the school's published calendar"}
+            </span>
           ) : (
             <span class="badge warn">Council dates only – inset days not confirmed</span>
           )}
@@ -83,7 +87,11 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
         {
           classes?.map((cls) => (
             <div data-class={cls.id} data-class-name={cls.name}>
-              <p class="hint calendar-note">Holidays, inset days and {cls.name}'s days, such as PE, in one calendar.</p>
+              <p class="hint calendar-note">
+                {cls.activities.length
+                  ? `Holidays, inset days and ${cls.name}'s ${list(cls.activities)} days in one calendar.`
+                  : `Holidays and inset days for ${cls.name}.`}
+              </p>
               <div class="buttons" data-subscribe={cls.calPath}>
                 <Subscribe path={cls.calPath} label={`Calendar address for ${cls.name}, for Outlook`} />
               </div>
@@ -94,8 +102,7 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
           combinedPath && (
             <div data-combined data-urn={school.urn} data-year={resolved.dates.academicYear} hidden>
               <p class="hint calendar-note">
-                Holidays and inset days once, and the days of <span data-combined-names />, such as PE, in one
-                calendar.
+                Holidays and inset days once, and the class days of <span data-combined-names />, in one calendar.
               </p>
               <p class="hint calendar-note">
                 If you already added any of these classes' calendars on their own, remove them, or holidays will show
