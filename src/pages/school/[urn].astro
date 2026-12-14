@@ -89,7 +89,7 @@ const days = (label: string, list: string[]) => `${label}${list.length > 1 ? "s"
             <div data-class={cls.id} data-class-name={cls.name}>
               <p class="hint calendar-note">
                 {cls.activities.length
-                  ? `Holidays, inset days and ${cls.name}'s ${list(cls.activities)} days in one calendar.`
+                  ? `Holidays, inset days and ${cls.name}'s weekly days in one calendar: ${list(cls.activities)}.`
                   : `Holidays and inset days for ${cls.name}.`}
               </p>
               <div class="buttons" data-subscribe={cls.calPath}>
