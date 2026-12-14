@@ -47,7 +47,8 @@
       "yearGroups": ["Y3", "Y4"],
       "weekly": [
         { "id": "pe-wed", "label": "PE", "day": "wed", "terms": [1, 3, 5] },
-        { "id": "pe-fri", "label": "PE", "day": "fri", "terms": [1, 3, 5] }
+        { "id": "pe-fri", "label": "PE", "day": "fri", "terms": [1, 3, 5] },
+        { "id": "swimming", "label": "Swimming", "day": "wed", "terms": [2, 4, 6] }
       ]
     },
     {
