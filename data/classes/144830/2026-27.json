@@ -2,7 +2,7 @@
   "urn": "144830",
   "academicYear": "2026-27",
   "status": "verified",
-  "source": { "note": "School emails and website class list", "checked": "2026-12-08" },
+  "source": { "note": "School emails and website newsletters", "checked": "2026-12-08" },
   "classes": [
     {
       "id": "star",
@@ -77,7 +77,6 @@
         { "id": "pe-thu", "label": "PE", "day": "thu" },
         { "id": "pe-fri", "label": "PE", "day": "fri" }
       ]
-    },
-    { "id": "comets", "name": "Comets", "weekly": [] }
+    }
   ]
 }

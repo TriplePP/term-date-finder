@@ -63,6 +63,8 @@ export interface ClassView {
   name: string;
   yearGroups?: string;
   calPath: string;
+  /** The class's activity labels, once each, in file order: ["PE", "Swimming"]. */
+  activities: string[];
   /** Each date the class has something on, with what: { "2026-11-30": ["PE"] }. */
   days: Record<string, string[]>;
 }
@@ -128,6 +130,7 @@ export function schoolView(school: School): SchoolView {
           name: cls.name,
           yearGroups: cls.yearGroups?.map(yearGroupName).join(", "),
           calPath: classCalPath(school.urn, resolved.dates.academicYear, cls.id),
+          activities: [...new Set(cls.weekly.map((a) => a.label))],
           days,
         };
       })
